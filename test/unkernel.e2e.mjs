@@ -16,7 +16,13 @@ async function availablePort() {
   return port;
 }
 
-for (const database of ['postgres', 'mariadb']) {
+const databases = ['postgres', 'mariadb'];
+const selected = process.env.DBSANDBOX_E2E_DATABASE;
+if (selected && !databases.includes(selected)) {
+  throw new Error(`Unsupported unkernel test database: ${selected}`);
+}
+
+for (const database of selected ? [selected] : databases) {
   test(`unkernel ${database} serves SQL and retains data after restart`, async () => {
     const home = mkdtempSync(join(tmpdir(), 'dbsandbox-unkernel-'));
     const run = async (...args) => {

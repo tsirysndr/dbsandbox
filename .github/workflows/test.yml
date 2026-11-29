@@ -49,3 +49,30 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
+
+  unkernel:
+    name: ${{ matrix.database }} / live unkernel tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [postgres, mariadb]
+    env:
+      BSDKRUN_NO_AUTO_INSTALL: '1'
+      DBSANDBOX_E2E_DATABASE: ${{ matrix.database }}
+      UNKERNEL_RELEASE_URL: https://github.com/tsirysndr/unkernel-assets/releases/download/v261129-71166e8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source-ref || github.ref }}
+      - uses: ./.github/actions/setup-project
+      - name: Install unkernel
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --retry 3 "$UNKERNEL_RELEASE_URL/unkernel-linux-x86_64.tar.gz" -o unkernel.tar.gz
+          echo 'ce5c41c552e9eed9591bc929ee626239a12e3bdb6694b2befc23911fd7c848ad  unkernel.tar.gz' | sha256sum --check
+          tar -xzf unkernel.tar.gz unkernel
+          echo "DBSANDBOX_UNKERNEL=$PWD/unkernel" >> "$GITHUB_ENV"
+      - name: Run SQL, restart and ZFS branch tests
+        run: bun run test:unkernel
