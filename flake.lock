@@ -186,7 +186,8 @@
         "bsdkrun": "bsdkrun",
         "bun2nix": "bun2nix",
         "crane": "crane_2",
-        "nixpkgs": "nixpkgs_3"
+        "nixpkgs": "nixpkgs_3",
+        "unkernel-src": "unkernel-src"
       }
     },
     "solo5": {
@@ -254,6 +255,23 @@
       "original": {
         "owner": "numtide",
         "repo": "treefmt-nix",
+        "type": "github"
+      }
+    },
+    "unkernel-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795968224,
+        "narHash": "sha256-zHZ79LsVX55e2cDZ4Eow+ynONtTHbkeBA7zCLCrVdcM=",
+        "owner": "tsirysndr",
+        "repo": "unkernel",
+        "rev": "71166e86362d8ea92f49ef359843dde6502a2732",
+        "type": "github"
+      },
+      "original": {
+        "owner": "tsirysndr",
+        "repo": "unkernel",
+        "rev": "71166e86362d8ea92f49ef359843dde6502a2732",
         "type": "github"
       }
     }

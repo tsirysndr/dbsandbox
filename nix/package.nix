@@ -1,8 +1,11 @@
-{ pkgs, bunLib, bsdkrun, craneLib }:
+{ pkgs, bunLib, bsdkrun, craneLib, unkernel-src }:
 let
   inherit (pkgs) lib;
   manifest = builtins.fromJSON (builtins.readFile ../package.json);
   version = manifest.version;
+  unkernel = pkgs.callPackage ./unkernel.nix { inherit unkernel-src; };
+  runtimeTools = [ unkernel ] ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.procps ];
+  vmTools = [ bsdkrun pkgs.docker-client ];
   bunFetchers = import ./bun-deps.nix { inherit (pkgs) fetchurl; };
   lockMatches = bunFetchers.lockfileHash == builtins.hashFile "sha256" ../bun.lock;
   bunDeps = bunLib.fetchBunDeps { bunNix = ./bun-deps.nix; };
@@ -106,7 +109,7 @@ let
       runHook preInstall
       install -Dm755 dist/dbsandbox "$out/bin/dbsandbox"
       wrapProgram "$out/bin/dbsandbox" \
-        --prefix PATH : ${lib.makeBinPath [ bsdkrun pkgs.docker-client ]} \
+        --prefix PATH : ${lib.makeBinPath runtimeTools} \
         ${lib.optionalString pkgs.stdenv.hostPlatform.isLinux
           "--prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath linuxLibraries}"}
       runHook postInstall
@@ -126,8 +129,15 @@ let
       platforms = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
     };
   };
-  devShell = pkgs.mkShell {
-    packages = toolchain ++ [ bsdkrun pkgs.docker-client pkgs.jq pkgs.sqlite pkgs.python3 pkgs.gnumake ];
+  withLibkrun = pkgs.runCommand "dbsandbox-libkrun-${version}" {
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    meta.mainProgram = "dbsandbox";
+  } ''
+    mkdir -p "$out/bin"
+    makeWrapper ${dbsandbox}/bin/dbsandbox "$out/bin/dbsandbox" --prefix PATH : ${lib.makeBinPath vmTools}
+  '';
+  mkDevShell = extra: pkgs.mkShell {
+    packages = toolchain ++ runtimeTools ++ extra ++ [ pkgs.jq pkgs.sqlite pkgs.python3 pkgs.gnumake ];
     buildInputs = linuxLibraries;
     LD_LIBRARY_PATH = lib.optionalString pkgs.stdenv.hostPlatform.isLinux
       (lib.makeLibraryPath linuxLibraries);
@@ -143,4 +153,8 @@ let
       export PATH="$PWD/node_modules/.bin:$PATH"
     '';
   };
-in { inherit dbsandbox devShell; }
+in {
+  inherit dbsandbox withLibkrun unkernel;
+  devShell = mkDevShell [];
+  libkrunShell = mkDevShell vmTools;
+}

@@ -25,7 +25,7 @@ dbsandbox --libkrun duckdb start linux 2.0.0
 
 ## Installation
 
-Install the [unkernel CLI](https://github.com/tsirysndr/unkernel-assets/releases) on your PATH for the default backend.
+For standalone installs, put the [unkernel CLI](https://github.com/tsirysndr/unkernel-assets/releases) on your PATH for the default backend.
 
 The optional `--libkrun` backend needs macOS Apple Silicon or Linux with KVM, [bsdkrun](https://github.com/tsirysndr/bsdkrun) **0.12.2 or newer**,
 and the Docker CLI for Linux guests. Docker Desktop is unnecessary: [bsdkrun](https://github.com/tsirysndr/bsdkrun)
@@ -47,19 +47,21 @@ nix profile install github:tsirysndr/dbsandbox
 dbsandbox --help
 ```
 
-The flake includes [bsdkrun](https://github.com/tsirysndr/bsdkrun) and the Docker CLI.
-On macOS, install the libkrun fork below. Uninstall any previous libkrun formula first:
+The default Nix package includes unkernel and its ZFS-enabled Linux kernel.
+For bsdkrun and Docker as well, install `github:tsirysndr/dbsandbox#libkrun`
+and select that backend with `dbsandbox --libkrun`. On macOS this optional
+package requires the Homebrew libkrun fork below. Uninstall any previous libkrun formula first:
 
 ```sh
 brew uninstall libkrun # If previously installed
 brew install tsirysndr/tap/libkrun
-BSDKRUN_IMPURE=1 nix profile install --impure github:tsirysndr/dbsandbox
+BSDKRUN_IMPURE=1 nix profile install --impure github:tsirysndr/dbsandbox#libkrun
 ```
 
 For development, run `nix develop` from the checkout. It provides Bun, Node.js,
 PureScript, Spago, formatting tools, and all JavaScript development dependencies.
-On macOS, use `BSDKRUN_IMPURE=1 nix develop --impure` after installing libkrun.
-Build with `nix build` (macOS: `BSDKRUN_IMPURE=1 nix build --impure`).
+Build the default package with `nix build`. For the optional VM tools, use
+`nix develop .#libkrun` (on macOS, `BSDKRUN_IMPURE=1 nix develop --impure .#libkrun`).
 
 Or use npm (Node.js 18+):
 
