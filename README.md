@@ -2,30 +2,32 @@
 
 [![Test](https://github.com/tsirysndr/dbsandbox/actions/workflows/test.yml/badge.svg)](https://github.com/tsirysndr/dbsandbox/actions/workflows/test.yml)
 
-Database, search and authorization sandboxes in one PureScript CLI, powered by
-[bsdkrun](https://github.com/tsirysndr/bsdkrun). Fork database data with ZFS
-copy-on-write and run the forks as independent servers at the same time.
+PostgreSQL and MariaDB run on [unkernel](#run-directly-on-unkernel) by default,
+with ZFS copy-on-write branches and no hardware virtualization requirement.
+Use `--libkrun` for the [bsdkrun](https://github.com/tsirysndr/bsdkrun) backend,
+including parallel servers, additional database engines, dashboards and clusters.
+Each backend manages its own data. Use `--libkrun` to access existing bsdkrun sandboxes.
 
 ```sh
-dbsandbox postgres start                         # Start a PostgreSQL server
-dbsandbox postgres branch feature                # Fork the data and start a parallel server
-dbsandbox postgres --branch feature url          # Show the feature server connection URL
-dbsandbox postgres checkout feature              # Select feature; other servers keep running
+dbsandbox postgres start
+dbsandbox postgres branch feature
+dbsandbox postgres checkout feature
+dbsandbox postgres url
+dbsandbox mariadb start
 
-dbsandbox mariadb start                          # Start a MariaDB server
-dbsandbox duckdb start linux 2.0.0               # Start DuckDB 2.0.0 with a Quack server
-dbsandbox duckdb ui                             # Open the running branch in DuckDB's web UI
-dbsandbox sqlite start                           # Start a libSQL HTTP server
-dbsandbox mysql start --port 3307                # Start MySQL alongside MariaDB on another port
-dbsandbox typesense start --password my-api-key  # Start Typesense with a custom API key
-dbsandbox chroma start                           # Start a Chroma vector database server
+dbsandbox --libkrun postgres start
+dbsandbox --libkrun postgres branch feature     # Start a parallel server
+dbsandbox --libkrun postgres --branch feature url
+dbsandbox --libkrun duckdb start linux 2.0.0
 ```
 
 ![dbsandbox terminal dashboard showing database branches, a colored ZFS branch graph, local creation dates, and server status](docs/assets/tui-preview.png)
 
 ## Installation
 
-The host needs macOS Apple Silicon or Linux with KVM, [bsdkrun](https://github.com/tsirysndr/bsdkrun) **0.12.2 or newer**,
+Install the [unkernel CLI](https://github.com/tsirysndr/unkernel-assets/releases) on your PATH for the default backend.
+
+The optional `--libkrun` backend needs macOS Apple Silicon or Linux with KVM, [bsdkrun](https://github.com/tsirysndr/bsdkrun) **0.12.2 or newer**,
 and the Docker CLI for Linux guests. Docker Desktop is unnecessary: [bsdkrun](https://github.com/tsirysndr/bsdkrun)
 provides the engine VM. First startup needs network access for images/packages.
 
@@ -68,7 +70,8 @@ npm install -g @tsiry/dbsandbox
 ```
 
 The npm package downloads the matching GitHub release, verifies `SHA256SUMS`,
-and includes `@bsdkrun/cli` as a dependency. Its source is in [`npm/`](npm/).
+and installs `@bsdkrun/cli` by default. For an unkernel-only install, use
+`npm install -g --omit=optional @tsiry/dbsandbox`. Its source is in [`npm/`](npm/).
 The matching release assets and npm package must be published first.
 
 From source, use Bun 1.4.5 or newer (Node.js 22/24 is also used by Spago's toolchain):
@@ -77,7 +80,7 @@ From source, use Bun 1.4.5 or newer (Node.js 22/24 is also used by Spago's toolc
 bun install --frozen-lockfile
 bun link
 dbsandbox --help
-dbsandbox postgres doctor
+dbsandbox --libkrun postgres doctor
 ```
 
 To build one standalone executable:
@@ -106,18 +109,71 @@ curl -fsSL https://raw.githubusercontent.com/tsirysndr/dbsandbox/main/install.sh
 curl -fsSL https://raw.githubusercontent.com/tsirysndr/dbsandbox/main/install.sh | sh -s -- v0.2.1
 ```
 
+## Run directly on unkernel
+
+`dbsandbox` runs PostgreSQL or MariaDB on Alpine Linux using a
+WebAssembly kernel. This mode needs the dbsandbox executable and the
+[unkernel CLI from unkernel-assets](https://github.com/tsirysndr/unkernel-assets/releases).
+Extract the archive for your host and put `unkernel` on your PATH, or set
+`DBSANDBOX_UNKERNEL` to its executable path. A source build of dbsandbox also
+works. To use the built sibling checkout with Bun, run
+`DBSANDBOX_UNKERNEL=../unkernel bun bin/dbsandbox.js postgres start`.
+Hardware virtualization, bsdkrun, and Docker are unnecessary.
+
+```sh
+dbsandbox postgres start --port 55432
+psql "$(dbsandbox postgres url)"
+dbsandbox postgres status
+dbsandbox postgres logs
+dbsandbox postgres stop
+dbsandbox postgres start       # Reuses the data, credentials, and port
+```
+
+The global flag form also works, e.g. `dbsandbox --unkernel postgres start`.
+Use `mariadb` in place of `postgres` for the same commands. First start
+downloads Alpine and installs its PostgreSQL 18 or MariaDB package. Start
+prints a connection URL with a generated password and leaves the server
+running in the background. The default loopback ports are 5432 and 3306.
+
+The unkernel-assets Linux kernel includes OpenZFS. With a source checkout,
+build the Linux kernel with `KW_ZFS=1` and bundle it. The guest installs the
+Alpine ZFS tools and keeps database files in the `main` dataset of a private
+pool. If an earlier unkernel sandbox is running, stop and start it once to
+upgrade. On first ZFS startup dbsandbox copies existing ext4 database files
+into `main` and retains the original files.
+
+```sh
+dbsandbox postgres branch feature    # Snapshot and clone the active dataset
+dbsandbox postgres checkout feature  # Serve the clone at the same URL
+dbsandbox postgres branch            # List datasets; * marks the active one
+dbsandbox postgres checkout main
+dbsandbox postgres branch -d feature # Delete an inactive leaf
+```
+
+Branch commands require a running database. Forking briefly stops the server
+for a clean snapshot, then resumes the source. Checkout switches the one
+server in this guest to another dataset. The selection survives restart.
+
+Each database has a sparse 4 GiB Alpine disk and a separate sparse 4 GiB
+pool disk under `$XDG_DATA_HOME/dbsandbox/unkernel` (default
+`~/.local/share/dbsandbox/unkernel`). Kernels built without ZFS can still
+serve ext4 databases. An existing ZFS pool requires a ZFS-enabled kernel.
+Global dashboards and cluster commands use the bsdkrun backend.
+Run `bun run test:unkernel` against a ZFS-enabled kernel for the live SQL,
+branch isolation and restart tests.
+
 ## Global commands
 
 ```sh
-dbsandbox ps                     # List running servers across all databases
-dbsandbox ps --all               # Include stopped servers and parallel branches
-dbsandbox ps --all --json        # Machine-readable inventory with passwords redacted
-dbsandbox databases              # List supported databases, versions, ports and guests
-dbsandbox doctor                 # Check host tools, runtime version and virtualization
-dbsandbox engine status          # Inspect the shared VM, memory, CPUs and image storage
-dbsandbox stop --all             # Stop configured servers; retain their data and engine
-dbsandbox ui                     # Open the local dashboard in your browser
-dbsandbox tui                    # Open the native terminal dashboard
+dbsandbox --libkrun ps                     # List running servers across all databases
+dbsandbox --libkrun ps --all               # Include stopped servers and parallel branches
+dbsandbox --libkrun ps --all --json        # Machine-readable inventory with passwords redacted
+dbsandbox --libkrun databases              # List supported databases, versions, ports and guests
+dbsandbox --libkrun doctor                 # Check host tools, runtime version and virtualization
+dbsandbox --libkrun engine status          # Inspect the shared VM, memory, CPUs and image storage
+dbsandbox --libkrun stop --all             # Stop configured servers; retain their data and engine
+dbsandbox --libkrun ui                     # Open the local dashboard in your browser
+dbsandbox --libkrun tui                    # Open the native terminal dashboard
 ```
 
 ### Dashboards
@@ -133,12 +189,12 @@ its servers.
 For a fixed port or a headless host:
 
 ```sh
-dbsandbox ui --port 8888 --no-open
+dbsandbox --libkrun ui --port 8888 --no-open
 ```
 
 ### Terminal dashboard
 
-Run `dbsandbox tui` for the terminal dashboard. Set `DBSANDBOX_NERD_FONT=0`
+Run `dbsandbox --libkrun tui` for the terminal dashboard. Set `DBSANDBOX_NERD_FONT=0`
 if your font does not support Nerd Font icons.
 
 | Key | Action |
@@ -198,14 +254,14 @@ Saved configuration lives in `$XDG_CONFIG_HOME/dbsandbox/state.sqlite`
 automatically; database data stays in its ZFS volumes.
 
 ```sh
-dbsandbox postgres status
-dbsandbox duckdb url
+dbsandbox --libkrun postgres status
+dbsandbox --libkrun duckdb url
 ```
 
-The visible command is `dbsandbox DATABASE`; resource names reported by [bsdkrun](https://github.com/tsirysndr/bsdkrun)
+The visible command is `dbsandbox --libkrun DATABASE`; resource names reported by [bsdkrun](https://github.com/tsirysndr/bsdkrun)
 can still contain the original tool names. `XDG_CONFIG_HOME` is respected.
 
-## Supported databases
+## Databases supported by --libkrun
 
 | Database | Command | Default Linux image | Default port | BSD mode |
 | --- | --- | --- | --- | --- |
@@ -239,20 +295,20 @@ shared VM per database, with separate processes for parallel branches.
 ## Parallel branches
 
 ```sh
-dbsandbox postgres branch feature
-dbsandbox postgres branch experiment --from feature
-dbsandbox postgres branch staging --port 15433
-dbsandbox postgres branch
+dbsandbox --libkrun postgres branch feature
+dbsandbox --libkrun postgres branch experiment --from feature
+dbsandbox --libkrun postgres branch staging --port 15433
+dbsandbox --libkrun postgres branch
 
-dbsandbox postgres --branch feature status
-dbsandbox postgres --branch feature psql -c 'select current_database()'
-dbsandbox postgres --branch feature stop
-dbsandbox postgres --branch feature start
+dbsandbox --libkrun postgres --branch feature status
+dbsandbox --libkrun postgres --branch feature psql -c 'select current_database()'
+dbsandbox --libkrun postgres --branch feature stop
+dbsandbox --libkrun postgres --branch feature start
 
-dbsandbox postgres checkout feature
-dbsandbox postgres url
-dbsandbox postgres checkout main
-dbsandbox postgres branch -d experiment
+dbsandbox --libkrun postgres checkout feature
+dbsandbox --libkrun postgres url
+dbsandbox --libkrun postgres checkout main
+dbsandbox --libkrun postgres branch -d experiment
 ```
 
 `branch NAME` snapshots and clones the source dataset, starts a parallel
@@ -275,7 +331,7 @@ an instance, checkout keeps the parent-server mount-switching behavior.
 Linux DuckDB keeps every branch server running independently. Checking out an
 existing data-only DuckDB branch starts it as a separate server with its own
 port; `duckdb checkout -b NAME` creates and selects a new parallel server.
-`dbsandbox duckdb --branch NAME start` starts an old data-only branch without
+`dbsandbox --libkrun duckdb --branch NAME start` starts an old data-only branch without
 changing selection. Checking out `main` leaves all other branch servers running.
 
 Linux runs one container per instance, bind-mounting only its own dataset.
@@ -294,13 +350,13 @@ Every database supports `start`, `stop`, `status`, `branch`, `checkout`, `url`,
 `exec`, `ssh`, `log`, `doctor` and `destroy`. Use `--help` at any level.
 
 ```sh
-dbsandbox postgres start freebsd --user app --password secret --db app
-dbsandbox mariadb start netbsd --port 13306
-dbsandbox duckdb start --password configurable-token
-dbsandbox duckdb token
-dbsandbox duckdb duckdb -noheader -csv -c 'select 42'
-dbsandbox mariadb mariadb -N -e 'select 42'
-dbsandbox sqlite sqlite3 'select 42'
+dbsandbox --libkrun postgres start freebsd --user app --password secret --db app
+dbsandbox --libkrun mariadb start netbsd --port 13306
+dbsandbox --libkrun duckdb start --password configurable-token
+dbsandbox --libkrun duckdb token
+dbsandbox --libkrun duckdb duckdb -noheader -csv -c 'select 42'
+dbsandbox --libkrun mariadb mariadb -N -e 'select 42'
+dbsandbox --libkrun sqlite sqlite3 'select 42'
 ```
 
 PostgreSQL exposes `psql`, `pgcli`, Drizzle Studio/drizzle-kit, and the pgroll
@@ -316,8 +372,8 @@ and Quack authentication tokens; Drizzle does not support that protocol.
 SQLite also supports the in-process engines `turso` and `sqlite3`:
 
 ```sh
-dbsandbox sqlite start linux turso
-dbsandbox sqlite start linux sqlite3
+dbsandbox --libkrun sqlite start linux turso
+dbsandbox --libkrun sqlite start linux sqlite3
 ```
 
 Choose an engine/version on first creation; destroy that database's sandbox
@@ -326,19 +382,19 @@ Database CLI arguments are forwarded without requiring a host database client.
 
 `branch -d NAME` stops and deletes only the chosen fork. A failed fork startup
 retains its data and configuration for `--branch NAME start` to retry.
-`dbsandbox DATABASE destroy` removes that database's parent and all its forks,
+`dbsandbox --libkrun DATABASE destroy` removes that database's parent and all its forks,
 with confirmation; `--yes` bypasses the prompt. It preserves other databases and
 the shared Docker VM. An explicit `--branch NAME destroy` removes only that fork.
 
 ## Database web UIs
 
 ```sh
-dbsandbox duckdb ui                              # Start DuckDB's UI and open your browser
-dbsandbox duckdb --branch feature ui --port 4214  # Browse a specific parallel branch
-dbsandbox duckdb ui --no-open                    # Print the URL without opening a browser
-dbsandbox postgres studio                        # Start Drizzle Studio and open your browser
-dbsandbox mysql studio --port 4984                # Use another Studio port
-dbsandbox sqlite studio --no-open                 # Start Studio on a headless host
+dbsandbox --libkrun duckdb ui                              # Start DuckDB's UI and open your browser
+dbsandbox --libkrun duckdb --branch feature ui --port 4214  # Browse a specific parallel branch
+dbsandbox --libkrun duckdb ui --no-open                    # Print the URL without opening a browser
+dbsandbox --libkrun postgres studio                        # Start Drizzle Studio and open your browser
+dbsandbox --libkrun mysql studio --port 4984                # Use another Studio port
+dbsandbox --libkrun sqlite studio --no-open                 # Start Studio on a headless host
 ```
 
 DuckDB's `ui` command requires a running Linux sandbox. It chooses a free host
@@ -364,17 +420,17 @@ requests to the selected server, prints the response, and exits nonzero on
 HTTP errors. It needs no host curl or Python client.
 
 ```sh
-dbsandbox typesense start --password my-api-key
-dbsandbox typesense api POST /collections '{"name":"books","fields":[{"name":"title","type":"string"}]}'
-dbsandbox typesense api GET /collections
-dbsandbox typesense branch experiment
-dbsandbox typesense --branch experiment api GET /collections
-dbsandbox typesense token
+dbsandbox --libkrun typesense start --password my-api-key
+dbsandbox --libkrun typesense api POST /collections '{"name":"books","fields":[{"name":"title","type":"string"}]}'
+dbsandbox --libkrun typesense api GET /collections
+dbsandbox --libkrun typesense branch experiment
+dbsandbox --libkrun typesense --branch experiment api GET /collections
+dbsandbox --libkrun typesense token
 
-dbsandbox chroma start
-dbsandbox chroma api GET /api/v2/heartbeat
-dbsandbox chroma api POST /api/v2/tenants/default_tenant/databases/default_database/collections '{"name":"documents"}'
-dbsandbox chroma branch experiment
+dbsandbox --libkrun chroma start
+dbsandbox --libkrun chroma api GET /api/v2/heartbeat
+dbsandbox --libkrun chroma api POST /api/v2/tenants/default_tenant/databases/default_database/collections '{"name":"documents"}'
+dbsandbox --libkrun chroma branch experiment
 ```
 
 Typesense generates an API key when `--password` is omitted; the built-in
@@ -390,20 +446,20 @@ All services in the extended catalog use Linux guests. Aliases include
 `timescaledb`, `mongo`, `cockroach`, `scylla` and `yugabyte`.
 
 ```sh
-dbsandbox qdrant start --password my-api-key
-dbsandbox qdrant api GET /collections
-dbsandbox mongodb start --password local-secret
-dbsandbox mongodb mongosh --eval 'db.runCommand({ping:1})'
-dbsandbox cassandra cqlsh -e 'SELECT release_version FROM system.local'
-dbsandbox clickhouse api POST / 'SELECT 42'
-dbsandbox surrealdb api POST /sql 'INFO FOR ROOT;'
-dbsandbox timescale start --port 15432
-dbsandbox cockroachdb start
-dbsandbox tidb start
-dbsandbox tigerbeetle start
-dbsandbox tigerbeetle repl
-dbsandbox tigerbeetle repl --command="lookup_accounts id=1;"
-dbsandbox spicedb start --password my-preshared-key
+dbsandbox --libkrun qdrant start --password my-api-key
+dbsandbox --libkrun qdrant api GET /collections
+dbsandbox --libkrun mongodb start --password local-secret
+dbsandbox --libkrun mongodb mongosh --eval 'db.runCommand({ping:1})'
+dbsandbox --libkrun cassandra cqlsh -e 'SELECT release_version FROM system.local'
+dbsandbox --libkrun clickhouse api POST / 'SELECT 42'
+dbsandbox --libkrun surrealdb api POST /sql 'INFO FOR ROOT;'
+dbsandbox --libkrun timescale start --port 15432
+dbsandbox --libkrun cockroachdb start
+dbsandbox --libkrun tidb start
+dbsandbox --libkrun tigerbeetle start
+dbsandbox --libkrun tigerbeetle repl
+dbsandbox --libkrun tigerbeetle repl --command="lookup_accounts id=1;"
+dbsandbox --libkrun spicedb start --password my-preshared-key
 ```
 
 `branch NAME` and `--branch NAME` work across the catalog. When parent ports
@@ -491,7 +547,7 @@ using the workflow's GitHub token. No extra repository secret is required.
 
 ### Cluster management
 
-The Rust/Neon cluster module exposes one Axum API for databases and branches across dbsandbox instances, using configurable Consul or etcd state. The same `dbsandbox` executable supports `cluster serve` and `cluster join`. See the [cluster module guide](packages/cluster/README.md) for setup, API routes, and current storage limits.
+The Rust/Neon cluster module exposes one Axum API for databases and branches across dbsandbox instances, using configurable Consul or etcd state. The same `dbsandbox` executable supports `--libkrun cluster serve` and `--libkrun cluster join`. See the [cluster module guide](packages/cluster/README.md) for setup, API routes, and current storage limits.
 
 See the [horizontal branch architecture and diagrams](docs/cluster-architecture.md) for per-branch placement and cross-node snapshot transfer.
 

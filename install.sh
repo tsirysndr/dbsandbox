@@ -16,8 +16,8 @@ Environment:
   DBSANDBOX_VERSION       Release to install (default: latest).
   DBSANDBOX_INSTALL_DIR   Binary directory (default: ~/.local/bin).
 
-Requires curl, tar, and sha256sum or shasum. Running dbsandbox also needs
-bsdkrun >= 0.12.1 and the Docker CLI for Linux guests.
+Requires curl, tar, and sha256sum or shasum. The default runtime requires the unkernel CLI.
+Use --libkrun for bsdkrun (and the Docker CLI for Linux guests).
 HELP
 }
 
@@ -121,4 +121,4 @@ case ":${PATH:-}:" in
   *:"$install_dir":*) ;;
   *) say "Add this directory to your PATH: $install_dir" ;;
 esac
-say 'Run dbsandbox doctor to check bsdkrun and Docker prerequisites.'
+say 'Run dbsandbox --help to explore the bsdkrun and unkernel commands.'

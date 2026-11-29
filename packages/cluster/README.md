@@ -39,7 +39,7 @@ For etcd, use `"backend": "etcd"` and `"endpoint": "http://127.0.0.1:2379"`.
 The adapters use Consul's HTTP KV/session APIs or etcd's v3 JSON gateway.
 
 ```sh
-dbsandbox cluster serve --config node-a.json
+dbsandbox --libkrun cluster serve --config node-a.json
 ```
 
 When no tokens are configured, `serve` generates two independent 32-byte random
@@ -53,7 +53,7 @@ export DBSANDBOX_API_TOKEN='the-api-token-printed-by-the-server'
 # Optional backend credential: Consul ACL token or etcd gateway auth token.
 # export DBSANDBOX_STORE_TOKEN='...'
 
-dbsandbox cluster join --server http://10.0.0.10:8788 --config node-b.json
+dbsandbox --libkrun cluster join --server http://10.0.0.10:8788 --config node-b.json
 ```
 
 `node-b.json` must have a unique `node_id` and a reachable `advertise` origin.

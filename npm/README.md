@@ -9,8 +9,8 @@ Database sandboxes with parallel ZFS branches, a web dashboard, and a native TUI
 ```sh
 npx @tsiry/dbsandbox --help
 npx @tsiry/dbsandbox postgres start
-npx @tsiry/dbsandbox ui
-npx @tsiry/dbsandbox tui
+npx @tsiry/dbsandbox --libkrun ui
+npx @tsiry/dbsandbox --libkrun tui
 ```
 
 Or install globally:
@@ -22,14 +22,16 @@ dbsandbox --help
 
 This small Node.js launcher downloads the native binary from the matching
 [GitHub release](https://github.com/tsirysndr/dbsandbox/releases) and verifies its
-`SHA256SUMS` checksum. It depends on `@bsdkrun/cli` and locates that dependency
+`SHA256SUMS` checksum. It optionally installs `@bsdkrun/cli` and locates that dependency
 automatically. If install scripts are disabled, the first invocation performs the
 download. The database CLI itself runs as a standalone executable.
 
 Supports macOS Apple Silicon, Linux x86_64, and Linux ARM64. Requires Node.js 18+
-and `tar` to install. Running Linux guests also requires the Docker CLI and host
+and `tar` to install. Running Linux guests with --libkrun also requires the Docker CLI and host
 virtualization support. Follow [bsdkrun's host prerequisites](https://github.com/tsirysndr/bsdkrun#readme)
 for libkrun, networking, and KVM access.
+
+For the default PostgreSQL or MariaDB backend, install with `npm install -g --omit=optional @tsiry/dbsandbox`, put the [unkernel executable](https://github.com/tsirysndr/unkernel-assets/releases) on PATH, and run `dbsandbox postgres start`.
 
 ## Configuration
 
