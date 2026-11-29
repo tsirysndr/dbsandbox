@@ -12,7 +12,7 @@ const run = (args, env={}) => spawnSync(process.execPath, ['bin/dbsandbox.js', .
 const vm = (args, env) => run(['--libkrun', ...args], env);
 
 test('one CLI exposes all database profiles and version without a VM runtime', () => {
-  expect(run(['--version']).stdout.trim()).toBe('dbsandbox 0.2.1');
+  expect(run(['--version']).stdout.trim()).toBe('dbsandbox 0.3.0');
   const help=vm(['--help']); expect(help.status,help.stderr).toBe(0);
   for (const {name} of all) expect(help.stdout).toContain(name);
   for (const alias of ['postgresql','pg','libsql']) expect(vm([alias,'--help']).status).toBe(0);

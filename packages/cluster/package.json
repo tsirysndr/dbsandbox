@@ -1,6 +1,6 @@
 {
   "name": "@dbsandbox/cluster",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Rust/Neon cluster coordinator for dbsandbox",
   "type": "commonjs",
   "main": "index.cjs",

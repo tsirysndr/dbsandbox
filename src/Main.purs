@@ -21,7 +21,7 @@ import Sbx.Cluster.Worker as ClusterWorker
 import Sbx.Cluster.Native as ClusterNative
 
 version :: String
-version = "0.2.1"
+version = "0.3.0"
 
 main :: Effect Unit
 main = do

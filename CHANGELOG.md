@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 — 2026-11-30
+
+### Changed
+
+- PostgreSQL and MariaDB now run on unkernel by default. Use `dbsandbox --libkrun` to access existing bsdkrun sandboxes, additional database engines, dashboards, and clusters.
+- The npm launcher makes bsdkrun optional. Install with `--omit=optional` for an unkernel-only setup.
+
+### Added
+
+- Persistent PostgreSQL and MariaDB sandboxes with ZFS branching and checkout inside unkernel Linux, including migration of existing ext4 database data.
+
 ## 0.2.1 — 2026-11-22
 
 ### Added
