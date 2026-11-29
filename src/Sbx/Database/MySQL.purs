@@ -12,7 +12,7 @@ import Sbx.Database.Profile (ClientCmd(..), FancyCmd(..), Creds, Os(..), Profile
 
 profile :: Profile
 profile = MariaDB.profile
-  { cli = "dbsandbox mysql"
+  { cli = "dbsandbox --libkrun mysql"
   , tool = "mysql-sbx"
   , product = "MySQL"
   , defaultTag = "8.4"

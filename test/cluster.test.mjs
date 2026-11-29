@@ -290,6 +290,7 @@ test(
         process.env.DBSANDBOX_TEST_BINARY || process.execPath,
         [
           ...(process.env.DBSANDBOX_TEST_BINARY ? [] : ['bin/dbsandbox.js']),
+          '--libkrun',
           'cluster',
           'serve',
           '--config',
@@ -362,6 +363,7 @@ test(
       process.env.DBSANDBOX_TEST_BINARY || process.execPath,
       [
         ...(process.env.DBSANDBOX_TEST_BINARY ? [] : ['bin/dbsandbox.js']),
+        '--libkrun',
         'cluster',
         'join',
         '--server',

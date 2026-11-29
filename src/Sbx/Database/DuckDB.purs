@@ -33,7 +33,7 @@ versionAllowed ref =
 
 profile :: Profile
 profile =
-  { cli: "dbsandbox duckdb"
+  { cli: "dbsandbox --libkrun duckdb"
   , engineMem: 2048
   , dockerArgs: []
   , hasDatabase: true

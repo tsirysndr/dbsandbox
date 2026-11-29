@@ -43,7 +43,7 @@ run = case _ of
       let width = max 20 (A.foldl (\n r -> max n (S.length r.branch + 4)) 0 rows)
       say (pad 15 "DATABASE" <> pad width "BRANCH (* selected)" <> pad 10 "GUEST" <> pad 10 "STATUS" <> pad 8 "PORT" <> "URL")
       for_ rows \r -> say (pad 15 r.database <> paint r.active (pad width ((if r.active then "* " else "  ") <> r.branch)) <> pad 10 r.guest <> paint r.running (pad 10 r.status) <> pad 8 (if r.port == 0 then "-" else show r.port) <> r.url)
-      when (A.null rows) $ say (if options.all then "No configured sandboxes." else "No running sandboxes; use `dbsandbox ps --all` to include stopped instances.")
+      when (A.null rows) $ say (if options.all then "No configured sandboxes." else "No running sandboxes; use `dbsandbox --libkrun ps --all` to include stopped instances.")
     for_ inventory.errors (liftEffect <<< Console.error)
     pure (if A.null inventory.errors then 0 else 1)
   Doctor options -> do

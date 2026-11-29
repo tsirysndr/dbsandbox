@@ -9,7 +9,7 @@ import Sbx.Database.Profile (ClientCmd(..), FancyCmd(..), Os(..), Profile, shell
 
 profile :: Profile
 profile =
-  { cli: "dbsandbox postgres"
+  { cli: "dbsandbox --libkrun postgres"
   , engineMem: 2048
   , dockerArgs: []
   , hasDatabase: true

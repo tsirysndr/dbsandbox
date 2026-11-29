@@ -9,7 +9,7 @@ import Sbx.Database.Profile (ClientCmd(..), FancyCmd(..), Os(..), Profile, shell
 
 profile :: Profile
 profile =
-  { cli: "dbsandbox mariadb"
+  { cli: "dbsandbox --libkrun mariadb"
   , engineMem: 2048
   , dockerArgs: []
   , hasDatabase: true

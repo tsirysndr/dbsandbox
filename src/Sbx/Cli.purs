@@ -22,8 +22,9 @@ import Sbx.Database.Profiles as Profiles
 import Sbx.Database.Profile (Os(..), Profile, parseOs)
 import Sbx.Cli.GlobalCommand as Global
 import Sbx.Cluster.Cli as ClusterCli
+import Sbx.Runtime.Unkernel as Unkernel
 
-data RootCommand = Database Profile Command | Global Global.GlobalCommand | Cluster ClusterCli.Command
+data RootCommand = Database Profile Command | Global Global.GlobalCommand | Cluster ClusterCli.Command | Unkernel Unkernel.Options
 
 type StartOpts =
   { os :: Maybe Os
@@ -299,14 +300,16 @@ parseCommand p version = customExecParser (prefs showHelpOnEmpty) $ info (helper
     in maybe cmd (flip OnBranch cmd) selected
   versionOption = infoOption ("dbsandbox " <> version) $ fold [ long "version", help "Show the version" ]
 
-parseRoot :: String -> Effect RootCommand
-parseRoot version = customExecParser (prefs showHelpOnEmpty) $ info (helper <*> versionOption <*> noColorOption <*> databases) $ fold
+parseRoot :: Boolean -> String -> Effect RootCommand
+parseRoot libkrun version = customExecParser (prefs showHelpOnEmpty) $ info (helper <*> versionOption <*> noColorOption <*> backend) $ fold
   [ fullDesc
-  , header "dbsandbox — databases with parallel ZFS branches"
-  , progDesc "Run database, search and authorization services in bsdkrun sandboxes. branch NAME starts an independent copy-on-write instance."
-  , footer "Examples: dbsandbox postgres start; dbsandbox duckdb branch feature; dbsandbox sqlite --branch feature url. Cluster API: dbsandbox cluster serve --config FILE; dbsandbox cluster join --server URL --config FILE. Disable colors with --no-color or NO_COLOR=1."
+  , header (if libkrun then "dbsandbox --libkrun — bsdkrun database sandboxes" else "dbsandbox — ZFS database sandboxes on unkernel")
+  , progDesc (if libkrun then "Run databases, dashboards and clusters with bsdkrun." else "PostgreSQL and MariaDB run on unkernel by default. Use dbsandbox --libkrun --help for the bsdkrun databases, dashboards and cluster commands.")
+  , footer (if libkrun then "Example: dbsandbox --libkrun postgres start" else "Examples: dbsandbox postgres start, dbsandbox mariadb branch feature. Use --unkernel or --libkrun before the command to select the runtime.")
   ]
   where
+  backend = if libkrun then databases else subparser (completion <> direct "postgres" "postgres" <> direct "mariadb" "mariadb" <> direct "pg" "postgres" <> direct "postgresql" "postgres")
+  direct name db = command name $ info (helper <*> (Unkernel <$> Unkernel.actions db)) (progDesc ("Manage " <> db <> " on unkernel"))
   versionOption = infoOption ("dbsandbox " <> version) (long "version" <> help "Show the version")
   noColorOption = identity <$ switch (long "no-color" <> help "Disable colors (also honors NO_COLOR)")
   databases = subparser (fold (global <> map database Profiles.all)) <|> subparser
@@ -320,6 +323,7 @@ parseRoot version = customExecParser (prefs showHelpOnEmpty) $ info (helper <*> 
     cmd <- commands p
     in Database p (maybe cmd (flip OnBranch cmd) branch)
   json = switch (long "json" <> help "Print JSON")
+  completion = command "completion" $ info (helper <*> (Global <<< Global.Completion <$> argument (eitherReader shell) (metavar "bash|zsh|fish"))) (progDesc "Generate shell completions")
   global =
     [ command "cluster" (info (helper <*> (Cluster <$> ClusterCli.parser)) (progDesc "Horizontally scalable database branches with a Consul or etcd state backend"))
     , command "ps" $ info
@@ -335,7 +339,7 @@ parseRoot version = customExecParser (prefs showHelpOnEmpty) $ info (helper <*> 
     , command "doctor" $ info (helper <*> (Global <<< Global.Doctor <<< { json: _ } <$> json)) (progDesc "Check the runtime, virtualization and host dependencies")
     , command "stop" $ info (helper <*> (Global Global.StopAll <$ flag' unit (long "all" <> help "Stop every configured database server, preserving data"))) (progDesc "Stop all database servers (requires --all)")
     , command "engine" $ info (helper <*> subparser (command "status" (info (helper <*> (Global <<< Global.EngineStatus <<< { json: _ } <$> json)) (progDesc "Show shared VM CPU, memory and disk usage")))) (progDesc "Inspect the shared Docker engine VM")
-    , command "completion" $ info (helper <*> (Global <<< Global.Completion <$> argument (eitherReader shell) (metavar "bash|zsh|fish"))) (progDesc "Generate shell completions")
+    , completion
     , command "tui" $ info (helper <*> pure (Global Global.Tui)) (progDesc "Interactive terminal dashboard with fuzzy branch search and keyboard shortcuts")
     , command "ui" $ info
         ( helper <*>

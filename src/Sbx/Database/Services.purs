@@ -17,7 +17,7 @@ image repo tag = if S.contains (S.Pattern "/") tag || S.contains (S.Pattern ":")
 
 http :: String -> String -> String -> Int -> String -> String -> Profile
 http name product repo port dir health = Typesense.profile
-  { cli = "dbsandbox " <> name
+  { cli = "dbsandbox --libkrun " <> name
   , tool = name <> "-sbx"
   , product = product
   , image = image repo
@@ -122,7 +122,7 @@ cassandra = (http "cassandra" "Cassandra" "cassandra" 9042 "/var/lib/cassandra" 
 
 scylladb :: Profile
 scylladb = cassandra
-  { cli = "dbsandbox scylladb"
+  { cli = "dbsandbox --libkrun scylladb"
   , tool = "scylladb-sbx"
   , product = "ScyllaDB"
   , driver = "scylladb"
@@ -144,7 +144,7 @@ scylladb = cassandra
 -- PostgreSQL-wire services retain the shared host driver and Drizzle tools.
 timescale :: Profile
 timescale = Postgres.profile
-  { cli = "dbsandbox timescale"
+  { cli = "dbsandbox --libkrun timescale"
   , tool = "timescale-sbx"
   , product = "TimescaleDB"
   , linuxOnly = true
@@ -159,7 +159,7 @@ timescale = Postgres.profile
 
 yugabytedb :: Profile
 yugabytedb = Postgres.profile
-  { cli = "dbsandbox yugabytedb"
+  { cli = "dbsandbox --libkrun yugabytedb"
   , tool = "yugabytedb-sbx"
   , product = "YugabyteDB"
   , linuxOnly = true
@@ -190,7 +190,7 @@ yugabytedb = Postgres.profile
 
 cockroachdb :: Profile
 cockroachdb = Postgres.profile
-  { cli = "dbsandbox cockroachdb"
+  { cli = "dbsandbox --libkrun cockroachdb"
   , tool = "cockroachdb-sbx"
   , product = "CockroachDB"
   , linuxOnly = true
@@ -216,7 +216,7 @@ cockroachdb = Postgres.profile
 
 tidb :: Profile
 tidb = MySQL.profile
-  { cli = "dbsandbox tidb"
+  { cli = "dbsandbox --libkrun tidb"
   , tool = "tidb-sbx"
   , product = "TiDB"
   , linuxOnly = true

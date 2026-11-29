@@ -9,7 +9,7 @@ def session(interrupt=False):
     master, slave = pty.openpty()
     original = termios.tcgetattr(slave)
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 32, 120, 0, 0))
-    command = [binary, 'tui'] if os.environ.get('DBSANDBOX_TEST_BINARY') else [binary, 'bin/dbsandbox.js', 'tui']
+    command = [binary, '--libkrun', 'tui'] if os.environ.get('DBSANDBOX_TEST_BINARY') else [binary, 'bin/dbsandbox.js', '--libkrun', 'tui']
     proc = subprocess.Popen(command, stdin=slave, stdout=slave, stderr=slave, start_new_session=True)
     output = ''
     screen = Screen(120,32)

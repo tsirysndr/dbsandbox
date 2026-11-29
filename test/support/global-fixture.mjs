@@ -25,7 +25,7 @@ else if(a[0]==='exec')console.log('/dev/vdb 16G 2G 14G 13% /var/lib/docker');
 else {console.error('Unexpected mock command',a);process.exit(2);}\n`;
   for(const name of ['bsdkrun','docker'])writeFileSync(join(dir,name),script,{mode:0o755});
   const env={...process.env,XDG_CONFIG_HOME:config,BSDKRUN_BIN:join(dir,'bsdkrun'),BSDKRUN_NO_AUTO_INSTALL:'1',PATH:dir+':'+process.env.PATH,FIXTURE_RUNTIME:runtime,FIXTURE_LOG:log,NO_COLOR:'1'};
-  const run=args=>spawnSync(process.execPath,['bin/dbsandbox.js',...args],{env,encoding:'utf8',timeout:15000});
+  const run=args=>spawnSync(process.execPath,['bin/dbsandbox.js','--libkrun',...args],{env,encoding:'utf8',timeout:15000});
   const state=(tool,branch='main',port=5432)=>{mkdirSync(join(config,tool),{recursive:true});writeFileSync(join(config,tool,'state.json'),JSON.stringify({os:'linux',version:'18',port,user:'postgres',password:'DO-NOT-LEAK',db:'sandbox',branch,cpus:2,mem:2048}));};
   const child='postgres-sbx.branch-'+createHash('sha256').update('feature').digest('hex').slice(0,20);
   const seed=()=>{state('postgres-sbx');state(child,'feature',5433);writeFileSync(join(config,'postgres-sbx','branches.json'),JSON.stringify([{name:'feature',tool:child,running:true}]));writeFileSync(join(config,'postgres-sbx','active.json'),'"feature"');writeFileSync(runtime,JSON.stringify({running:true,containers:[{name:'postgres-sbx',state:'running'},{name:child,state:'running'},{name:'unrelated',state:'running'}]}));};

@@ -20,7 +20,7 @@ for(const name of expected) test(`${name}: rejects BSD before runtime access and
   const p=find(name).value0.profile,dir=mkdtempSync(join(tmpdir(),'sbx-platform-'));
   try{
     for(const os of ['freebsd','netbsd']){
-      const r=spawnSync(process.execPath,['bin/dbsandbox.js',name,'start',os],{encoding:'utf8',timeout:10000,env:{...process.env,XDG_CONFIG_HOME:dir,BSDKRUN_BIN:'/nonexistent/bsdkrun',BSDKRUN_NO_AUTO_INSTALL:'1'}});
+      const r=spawnSync(process.execPath,['bin/dbsandbox.js','--libkrun',name,'start',os],{encoding:'utf8',timeout:10000,env:{...process.env,XDG_CONFIG_HOME:dir,BSDKRUN_BIN:'/nonexistent/bsdkrun',BSDKRUN_NO_AUTO_INSTALL:'1'}});
       expect(r.status).not.toBe(0);expect(r.stderr).not.toContain('ENOENT');
     }
     const c={user:'fixture',password:'fixture-secret',db:'fixture'},st={os:'linux',version:p.defaultTag,port:65430,branch:'isolated',...c};

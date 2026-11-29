@@ -61,7 +61,7 @@ async function until(fn){for(let n=0;n<150;n++){const value=await fn();if(value)
 
 test('dashboard serves real HTTP, protects mutations, stops fixture servers and frees its port on interrupt',async()=>{
  const f=fixture();f.seed();const port=await freePort(),base=`http://127.0.0.1:${port}`;
- const child=spawn(process.execPath,['bin/dbsandbox.js','ui','--no-open','--port',String(port)],{env:f.env,stdio:['ignore','pipe','pipe']});let output='';child.stdout.on('data',d=>output+=d);child.stderr.on('data',d=>output+=d);
+ const child=spawn(process.execPath,['bin/dbsandbox.js','--libkrun','ui','--no-open','--port',String(port)],{env:f.env,stdio:['ignore','pipe','pipe']});let output='';child.stdout.on('data',d=>output+=d);child.stderr.on('data',d=>output+=d);
  const closed=new Promise(resolve=>child.on('close',code=>resolve(code)));
  try{
   const html=await until(async()=>{try{return await(await fetch(base)).text();}catch{return false;}});

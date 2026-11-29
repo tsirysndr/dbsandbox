@@ -53,7 +53,7 @@ test('UI containers connect through Quack and never mount the database file',()=
 
 test('only DuckDB exposes ui; web commands support headless use and reject invalid ports',()=>{
   const dir=mkdtempSync(join(tmpdir(),'sbx-web-cli-'));
-  const run=args=>spawnSync(process.execPath,['bin/dbsandbox.js',...args],{encoding:'utf8',timeout:10000,env:{...process.env,XDG_CONFIG_HOME:dir,BSDKRUN_BIN:'/nonexistent/bsdkrun',BSDKRUN_NO_AUTO_INSTALL:'1'}});
+  const run=args=>spawnSync(process.execPath,['bin/dbsandbox.js','--libkrun',...args],{encoding:'utf8',timeout:10000,env:{...process.env,XDG_CONFIG_HOME:dir,BSDKRUN_BIN:'/nonexistent/bsdkrun',BSDKRUN_NO_AUTO_INSTALL:'1'}});
   try{
     for(const [database,command] of [['duckdb','ui'],['postgres','studio'],['sqlite','studio'],['mysql','studio'],['mariadb','studio']]){
       const help=run([database,command,'--help']);expect(help.status,help.stderr).toBe(0);expect(help.stdout).toContain('--no-open');

@@ -8,7 +8,7 @@ import Sbx.Database.Profile (ClientCmd(..), FancyCmd(..), Profile)
 
 profile :: Profile
 profile =
-  { cli: "dbsandbox chroma"
+  { cli: "dbsandbox --libkrun chroma"
   , tool: "chroma-sbx"
   , product: "Chroma"
   , engineMem: 2048

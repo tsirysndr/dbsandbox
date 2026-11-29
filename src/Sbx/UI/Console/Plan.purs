@@ -56,9 +56,9 @@ prepare request = do
         "console" | not running -> pure (Left "Start the branch server before opening its console")
         "console" -> do
           let command = if request.database == "postgres" then "pgcli" else if A.elem request.database [ "mariadb", "mysql" ] then "mycli" else if request.database == "sqlite" then "litecli" else p.clientName
-          pure $ Right { cli: true, program: "", args: [ request.database, "--branch", request.branch, command ], label: command <> " · " <> label }
+          pure $ Right { cli: true, program: "", args: [ "--libkrun", request.database, "--branch", request.branch, command ], label: command <> " · " <> label }
         "container" | not supported.container || not running -> pure (Left "Start a Linux branch server before opening its container terminal")
-        "container" -> pure $ Right { cli: true, program: "", args: [ request.database, "--branch", request.branch, "shell" ], label: "Container · " <> label }
+        "container" -> pure $ Right { cli: true, program: "", args: [ "--libkrun", request.database, "--branch", request.branch, "shell" ], label: "Container · " <> label }
         "vm" -> do
           binary <- liftEffect (N.readEnv "BSDKRUN_BIN")
           let program = if binary == "" then "bsdkrun" else binary

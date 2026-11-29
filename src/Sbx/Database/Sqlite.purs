@@ -42,7 +42,7 @@ dataDir = "/var/lib/sqlite"
 
 profile :: Profile
 profile =
-  { cli: "dbsandbox sqlite"
+  { cli: "dbsandbox --libkrun sqlite"
   , engineMem: 2048
   , dockerArgs: []
   , hasDatabase: true

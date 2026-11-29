@@ -40,7 +40,7 @@ rowAction row action = (emptyAction action) { database = row.database, branch = 
 run :: Aff Int
 run = do
   tty <- liftEffect T.available
-  if not tty then liftEffect (Console.error "dbsandbox tui needs an interactive terminal; use `dbsandbox ps --all --json` for scripts.") $> 1
+  if not tty then liftEffect (Console.error "dbsandbox --libkrun tui needs an interactive terminal; use `dbsandbox --libkrun ps --all --json` for scripts.") $> 1
   else Browser.session $ bracket T.open T.close \screen -> do
     font <- liftEffect (N.readEnv "DBSANDBOX_NERD_FONT")
     model <- liftEffect (Ref.new (initial { nerdFont = not (A.elem (S.toLower font) [ "0", "false", "off" ]) }))

@@ -9,7 +9,7 @@ import Sbx.Database.Profile (ClientCmd(..), FancyCmd(..), Profile)
 
 profile :: Profile
 profile =
-  { cli: "dbsandbox typesense"
+  { cli: "dbsandbox --libkrun typesense"
   , tool: "typesense-sbx"
   , product: "Typesense"
   , engineMem: 2048

@@ -1,10 +1,14 @@
 export const configureArgs = () => {
-  const separator=process.argv.indexOf('--');
-  const limit=separator<0?process.argv.length:separator;
-  const before=process.argv.slice(0,limit);
-  if(before.includes('--no-color')){
-    process.env.NO_COLOR='1';
-    process.argv=[...before.filter(arg=>arg!=='--no-color'),...process.argv.slice(limit)];
+  const args = process.argv.slice(2);
+  const separator = args.indexOf('--');
+  const options = separator < 0 ? args : args.slice(0, separator);
+  if (options.includes('--no-color')) {
+    process.env.NO_COLOR = '1';
+    args.splice(0, options.length, ...options.filter(arg => arg !== '--no-color'));
   }
-  return process.argv.length<=2 || before.includes('--help') || before.includes('-h');
+  const libkrun = args[0] === '--libkrun';
+  if (libkrun || args[0] === '--unkernel' || args[0] === 'unkernel') args.shift();
+  process.argv.splice(2, process.argv.length - 2, ...args);
+  if (libkrun) process.argv[1] += ' --libkrun';
+  return libkrun;
 };
