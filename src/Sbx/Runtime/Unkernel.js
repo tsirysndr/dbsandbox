@@ -1,4 +1,3 @@
-import { Database } from 'bun:sqlite';
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import {
@@ -317,6 +316,7 @@ export const runImpl = ({ database, action, port, branch }) =>
         ps.stdout.includes(join(dir, 'data.img'))
       );
     };
+    const { Database } = await import('bun:sqlite');
     const db = new Database(join(dir, 'state.sqlite'));
     try {
       db.exec(
