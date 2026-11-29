@@ -22,6 +22,7 @@
     "prepare": "bun run build",
     "build:bin": "bun run build && bun bin/ci.js build-binary",
     "test:cli": "bun test --timeout 120000 test/*.test.mjs",
+    "test:unkernel": "bun test ./test/unkernel.e2e.mjs",
     "test:e2e": "bun test --timeout 1800000 ./test/live.e2e.mjs",
     "build:release": "bun run build && bun bin/ci.js release",
     "build:ui": "bun ui/build.mjs",
