@@ -15,8 +15,13 @@ async function main() {
     );
   const env = { ...process.env };
   // Nested npm dependencies are not necessarily on PATH for a global install.
-  if (!env.BSDKRUN_BIN)
-    env.BSDKRUN_BIN = require.resolve('@bsdkrun/cli/bin/bsdkrun.js');
+  if (!env.BSDKRUN_BIN) {
+    try {
+      env.BSDKRUN_BIN = require.resolve('@bsdkrun/cli/bin/bsdkrun.js');
+    } catch (error) {
+      if (error.code !== 'MODULE_NOT_FOUND') throw error;
+    }
+  }
   const child = spawn(binary, process.argv.slice(2), { env, stdio: 'inherit' });
   const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
   const handlers = signals.map((signal) => {

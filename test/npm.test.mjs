@@ -21,7 +21,7 @@ function fixture(){
 }
 
 test('npm metadata stays aligned with releases and maps all supported hosts',()=>{
- const pkg=require('../npm/package.json'),project=require('../package.json');expect(pkg.name).toBe('@tsiry/dbsandbox');expect(pkg.version).toBe(project.version);expect(pkg.dependencies['@bsdkrun/cli']).toBe('^0.12.2');expect(pkg.bin.dbsandbox).toBe('bin/dbsandbox.js');
+ const pkg=require('../npm/package.json'),project=require('../package.json');expect(pkg.name).toBe('@tsiry/dbsandbox');expect(pkg.version).toBe(project.version);expect(pkg.optionalDependencies['@bsdkrun/cli']).toBe('^0.12.2');expect(pkg.bin.dbsandbox).toBe('bin/dbsandbox.js');
  expect(detect('darwin','arm64').target).toBe('darwin-aarch64');expect(detect('linux','x64').target).toBe('linux-x86_64');expect(detect('linux','arm64').target).toBe('linux-arm64');for(const [os,arch]of [['darwin','x64'],['win32','x64'],['linux','ia32']])expect(()=>detect(os,arch)).toThrow('unsupported platform');
 });
 
@@ -32,6 +32,16 @@ test('npm first-run installation verifies release bytes and forwards arguments, 
   const override=join(f.dir,'bsd-override');writeFileSync(override,`#!${node}\nconsole.log('bsdkrun override');`,{mode:0o755});const custom=await run(node,[script,'doctor'],{env:{...f.env,BSDKRUN_BIN:override}});expect(JSON.parse(custom.stdout).bsd).toBe(override);
   const child=spawn(node,[script,'--wait'],{env:f.env,stdio:['ignore','pipe','pipe']});const closed=new Promise(resolve=>child.on('close',resolve));await new Promise(resolve=>child.stdout.once('data',resolve));child.kill('SIGTERM');expect(await closed).toBe(143);
  }finally{f.close();}
+});
+
+test('npm launcher works when the optional bsdkrun package is omitted', async () => {
+ const f = fixture();
+ try {
+  rmSync(f.bsd, {recursive:true});
+  const result = await run(node, [join(f.pkg, 'bin', 'dbsandbox.js'), '--version'], {env:f.env});
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout.trim()).toBe('dbsandbox 0.2.1');
+ } finally { f.close(); }
 });
 
 test('npm installation rejects invalid checksums and leaves existing binaries intact on failure',async()=>{
