@@ -100,5 +100,8 @@ publish = do
     assets
   liftEffect $ N.writeText "release-assets/SHA256SUMS" (S.joinWith "" checksums)
   existing <- N.command { program: "gh", args: [ "release", "view", tag ], env: mempty, cwd: "", timeout: 30000, output: const (pure unit) }
-  when (existing.code /= 0) $ void $ C.run "gh" [ "release", "create", tag, "--verify-tag", "--generate-notes", "--title", tag ]
+  when (existing.code /= 0) do
+    tagType <- C.run "git" [ "cat-file", "-t", "refs/tags/" <> tag ]
+    let notes = if S.trim tagType.stdout == "tag" then "--notes-from-tag" else "--generate-notes"
+    void $ C.run "gh" [ "release", "create", tag, "--verify-tag", notes, "--title", tag ]
   void $ C.run "gh" ([ "release", "upload", tag ] <> assets <> [ "release-assets/SHA256SUMS", "--clobber" ])
